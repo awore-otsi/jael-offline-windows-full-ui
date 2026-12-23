@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CommandPalette } from "./components/CommandPalette";
 import { Header } from "./components/Header";
 import { Modal } from "./components/Modal";
+import { NavigationPanel } from "./components/NavigationPanel";
 import { Sidebar } from "./components/Sidebar";
 import { BlueprintScreen } from "./screens/BlueprintScreen";
 import { FeatureScreen } from "./screens/FeatureScreen";
@@ -18,6 +19,7 @@ import type {
 	LocalProject,
 	ModalKind,
 	OnboardingPreferences,
+	SidebarPanel,
 	Theme,
 } from "./types";
 
@@ -121,6 +123,7 @@ export function App() {
 	const [screen, setScreen] = useState<AppScreen>("home");
 	const [collapsed, setCollapsed] = useState(false);
 	const [paletteOpen, setPaletteOpen] = useState(false);
+	const [navPanel, setNavPanel] = useState<SidebarPanel | null>(null);
 	const [modal, setModal] = useState<ModalKind>(null);
 	const [theme, setTheme] = useState<Theme>(() => loadPreferences().theme);
 	const [density, setDensity] = useState<Density>(
@@ -164,6 +167,7 @@ export function App() {
 			}
 			if (event.key === "Escape") {
 				setPaletteOpen(false);
+				setNavPanel(null);
 				setModal(null);
 			}
 		}
@@ -176,6 +180,15 @@ export function App() {
 		if (toastTimer.current) window.clearTimeout(toastTimer.current);
 		toastTimer.current = window.setTimeout(() => setToast(""), 3600);
 	}, []);
+
+	const navigate = useCallback((nextScreen: AppScreen) => {
+		setScreen(nextScreen);
+		setNavPanel(null);
+	}, []);
+
+	function openPanel(panel: SidebarPanel) {
+		setNavPanel((current) => (current === panel ? null : panel));
+	}
 
 	function logActivity(message: string) {
 		const entry = jaelPort.recordActivity(message);
@@ -237,25 +250,75 @@ export function App() {
 	}
 
 	return (
-		<div className={`app-shell${collapsed ? " app-shell-collapsed" : ""}`}>
+		<div
+			className={`app-shell${collapsed ? " app-shell-collapsed" : ""}`}
+			onPointerDown={(event) => {
+				if (
+					event.target instanceof Element &&
+					!event.target.closest(
+						".sidebar, [data-nav-panel], [data-keep-nav-panel]",
+					)
+				) {
+					setNavPanel(null);
+				}
+			}}
+		>
 			<Sidebar
 				active={screen}
 				collapsed={collapsed}
+				projects={projects}
+				profileName={onboardingProfile?.displayName.trim() ?? ""}
+				openPanel={navPanel}
 				theme={theme}
 				onCollapse={() => setCollapsed((value) => !value)}
-				onNavigate={setScreen}
-				onNewSession={() => {
-					setScreen("conversations");
-					showToast("New local conversation draft. No model is connected.");
+				onNavigate={navigate}
+				onOpenPanel={openPanel}
+					onNewSession={() => {
+						navigate("home");
+					}}
+				onSearch={() => {
+					setNavPanel(null);
+					setPaletteOpen(true);
 				}}
-				onSearch={() => setPaletteOpen(true)}
-				onCreateProject={() => setModal("project")}
+				onCreateProject={() => {
+					setNavPanel(null);
+					setModal("project");
+				}}
 			/>
+			{navPanel && (
+				<NavigationPanel
+					key={navPanel}
+					kind={navPanel}
+					activeScreen={screen}
+					profileName={onboardingProfile?.displayName.trim() ?? ""}
+					theme={theme}
+					onClose={() => setNavPanel(null)}
+					onNavigate={navigate}
+					onToast={showToast}
+					onStartOnboarding={() => {
+						setNavPanel(null);
+						setOnboardingOpen(true);
+						setModal(null);
+					}}
+				/>
+			)}
 			<div className="app-main">
 				<Header
 					screen={screen}
-					onSearch={() => setPaletteOpen(true)}
-					onNavigate={setScreen}
+					theme={theme}
+					onSearch={() => {
+						setNavPanel(null);
+						setPaletteOpen(true);
+					}}
+					onNavigate={navigate}
+					onOpenPanel={openPanel}
+					onCreateProject={() => {
+						setNavPanel(null);
+						setModal("project");
+					}}
+					onToggleTheme={() =>
+						setTheme((current) => (current === "dark" ? "light" : "dark"))
+					}
 					onToast={showToast}
 				/>
 				<main className="main-content" id="main-content">
@@ -266,7 +329,7 @@ export function App() {
 									? onboardingProfile.displayName
 									: ""
 							}
-							onNavigate={setScreen}
+							onNavigate={navigate}
 							onToast={showToast}
 							onSend={sendMessage}
 							onOpenContext={() => setModal("context")}
@@ -274,7 +337,7 @@ export function App() {
 						/>
 					)}
 					{screen === "blueprint" && (
-						<BlueprintScreen onNavigate={setScreen} onToast={showToast} />
+						<BlueprintScreen onNavigate={navigate} onToast={showToast} />
 					)}
 					{screen === "settings" && (
 						<SettingsScreen
@@ -295,7 +358,7 @@ export function App() {
 								projects={projects}
 								conversations={conversations}
 								activity={activity}
-								onNavigate={setScreen}
+								onNavigate={navigate}
 								onToast={showToast}
 								onCreateProject={() => setModal("project")}
 								onDeleteProject={deleteProject}
@@ -307,7 +370,7 @@ export function App() {
 			{paletteOpen && (
 				<CommandPalette
 					onClose={() => setPaletteOpen(false)}
-					onNavigate={setScreen}
+					onNavigate={navigate}
 				/>
 			)}
 			<Modal

@@ -3,10 +3,12 @@ import {
 	ArrowRight,
 	Check,
 	Code2,
-	Compass,
+	Globe2,
 	Layers,
 	LockKeyhole,
 	PenTool,
+	Search,
+	ShieldCheck,
 	Sparkles,
 } from "lucide-react";
 import { useState } from "react";
@@ -23,7 +25,7 @@ const steps = [
 	"Review",
 ];
 const goalOptions = [
-	{ label: "Research", icon: Compass },
+	{ label: "Research", icon: Globe2 },
 	{ label: "Design", icon: PenTool },
 	{ label: "Code", icon: Code2 },
 	{ label: "Build apps", icon: Layers },
@@ -76,7 +78,6 @@ export function OnboardingDialog({ onComplete, onSkip }: Props) {
 				aria-labelledby="onboarding-title"
 			>
 				<header className="onboarding-header">
-					<img src="/mark-teal.png" alt="" />
 					<span>Jael</span>
 					<span className="onboarding-header-spacer" />
 					<button type="button" className="text-button" onClick={onSkip}>
@@ -97,7 +98,17 @@ export function OnboardingDialog({ onComplete, onSkip }: Props) {
 							<div className="onboarding-goal-preview">
 								{goalOptions.map(({ label, icon: Icon }) => (
 									<div className="onboarding-goal-card" key={label}>
-										<Icon size={29} strokeWidth={1.7} />
+										{label === "Research" ? (
+											<span
+												className="onboarding-research-icon"
+												aria-hidden="true"
+											>
+												<Icon size={42} strokeWidth={1.7} />
+												<Search size={24} strokeWidth={2} />
+											</span>
+										) : (
+											<Icon size={42} strokeWidth={1.7} />
+										)}
 										<span>{label}</span>
 									</div>
 								))}
@@ -110,7 +121,7 @@ export function OnboardingDialog({ onComplete, onSkip }: Props) {
 								Get started <ArrowRight size={17} />
 							</button>
 							<small>
-								<LockKeyhole size={13} />
+								<ShieldCheck size={24} strokeWidth={1.5} />
 								No account required
 							</small>
 						</div>

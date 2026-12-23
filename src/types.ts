@@ -25,6 +25,13 @@ export type OnboardingPreferences = {
 	experience: "Exploring" | "Focused projects" | "Building with code";
 };
 export type ModalKind = "project" | "context" | "tools" | null;
+export type SidebarPanel =
+	| "workspaces"
+	| "library"
+	| "activity"
+	| "settings"
+	| "profile"
+	| "notifications";
 
 export type LocalProject = {
 	id: string;
