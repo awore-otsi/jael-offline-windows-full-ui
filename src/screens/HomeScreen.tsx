@@ -19,6 +19,8 @@ const quickActions: { label: string; screen: AppScreen }[] = [
 
 type Props = {
 	profileName: string;
+	workspaceName: string;
+	backendMode: "local" | "demo" | "unavailable";
 	onNavigate: (screen: AppScreen) => void;
 	onToast: (message: string) => void;
 	onSend: (message: string) => void;
@@ -28,6 +30,8 @@ type Props = {
 
 export function HomeScreen({
 	profileName,
+	workspaceName,
+	backendMode,
 	onNavigate,
 	onToast,
 	onSend,
@@ -54,7 +58,13 @@ export function HomeScreen({
 			<div className="home-center">
 				<div className="home-intro">
 					<p className="eyebrow">
-						LOCAL WORKSPACE <span className="eyebrow-divider">/</span> DEMO MODE
+						{workspaceName.toUpperCase()}{" "}
+						<span className="eyebrow-divider">/</span>{" "}
+						{backendMode === "local"
+							? "ON THIS DEVICE"
+							: backendMode === "demo"
+								? "DEMO MODE"
+								: "LOCAL DATA UNAVAILABLE"}
 					</p>
 					<h1 id="home-heading">
 						{profileName
@@ -62,8 +72,11 @@ export function HomeScreen({
 							: "What shall we work on?"}
 					</h1>
 					<p className="home-subtitle">
-						Your workspace is ready. Connected models and remote services are
-						offline.
+						{backendMode === "local"
+							? "Your workspace is stored on this device. Model and provider operations remain unavailable."
+							: backendMode === "demo"
+								? "This browser is showing session-only sample data. Open Jael for Windows to use local persistence."
+								: "Local workspace data could not be opened. No changes can be saved until storage is available."}
 					</p>
 				</div>
 
@@ -122,7 +135,7 @@ export function HomeScreen({
 								type="button"
 								onClick={() => onNavigate("models")}
 							>
-								Local demo model <span className="chevron-down">⌄</span>
+								Unavailable model <span className="chevron-down">⌄</span>
 							</button>
 							<button
 								className="icon-button composer-icon"

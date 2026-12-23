@@ -22,6 +22,7 @@ const settingsSections: { id: SettingsSection; label: string }[] = [
 ];
 
 type Props = {
+	backendMode: "local" | "demo" | "unavailable";
 	theme: Theme;
 	density: Density;
 	reduceMotion: boolean;
@@ -32,6 +33,7 @@ type Props = {
 };
 
 export function SettingsScreen({
+	backendMode,
 	theme,
 	density,
 	reduceMotion,
@@ -58,11 +60,22 @@ export function SettingsScreen({
 						</div>
 						<h1>Settings</h1>
 					</div>
-					<span className="status-pill status-demo">ON THIS DEVICE</span>
+					<span
+						className={`status-pill ${backendMode === "local" ? "status-muted" : "status-demo"}`}
+					>
+						{backendMode === "local"
+							? "ON THIS DEVICE"
+							: backendMode === "demo"
+								? "DEMO SESSION"
+								: "UNAVAILABLE"}
+					</span>
 				</div>
 				<p>
-					Appearance preferences are stored locally. No account, provider
-					credentials, or external connection is configured.
+					{backendMode === "local"
+						? "Appearance and onboarding preferences are stored in Jael’s local app data. No account, provider credentials, or external connection is configured."
+						: backendMode === "demo"
+							? "This browser keeps preference changes in the current demo session only. Open Jael for Windows to persist them locally."
+							: "Local settings could not be loaded or saved. No account or external connection is configured."}
 				</p>
 			</header>
 			<div className="settings-layout">
@@ -91,7 +104,15 @@ export function SettingsScreen({
 					<section className="surface-panel">
 						<div className="panel-heading">
 							<h2 id="settings-appearance">Appearance</h2>
-							<span className="status-pill status-muted">LOCAL</span>
+							<span
+								className={`status-pill ${backendMode === "local" ? "status-muted" : "status-demo"}`}
+							>
+								{backendMode === "local"
+									? "LOCAL"
+									: backendMode === "demo"
+										? "DEMO"
+										: "UNAVAILABLE"}
+							</span>
 						</div>
 						<p className="settings-description">
 							Choose how Jael looks on this device.

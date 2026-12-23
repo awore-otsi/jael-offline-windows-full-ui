@@ -80,14 +80,14 @@ export function Modal({ kind, onClose, onCreateProject, onToast }: Props) {
 							value={description}
 							maxLength={240}
 							onChange={(event) => setDescription(event.target.value)}
-							placeholder="What will this local demo project hold?"
+							placeholder="What will this project be used for?"
 							rows={3}
 						/>
 						<div className="dialog-note">
 							<LockKeyhole size={15} />
 							<span>
-								Creates an in-memory demo record only. No folder, account, or
-								backend is created.
+								Creates a local project record. Browser preview keeps it in this
+								session only; no folder, account, or backend is created.
 							</span>
 						</div>
 					</div>

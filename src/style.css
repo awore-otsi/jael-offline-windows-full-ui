@@ -892,6 +892,12 @@ kbd {
 	min-height: 77px;
 	border-bottom: 1px solid var(--line);
 }
+.project-actions {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+}
 .project-row:last-child {
 	border-bottom: 0;
 }
@@ -2390,7 +2396,10 @@ kbd {
 	box-shadow: none;
 }
 .onboarding-header {
+	position: relative;
+	z-index: 1;
 	display: flex;
+	flex: 0 0 auto;
 	align-items: center;
 	gap: 8px;
 	min-height: 74px;
@@ -2761,6 +2770,19 @@ kbd {
 	}
 	.module-header-actions {
 		margin-top: 13px;
+	}
+	.project-row {
+		flex-wrap: wrap;
+		padding-block: 9px;
+	}
+	.project-details {
+		flex-basis: calc(100% - 55px);
+	}
+	.project-row .status-pill {
+		margin-left: 48px;
+	}
+	.project-actions {
+		margin-left: auto;
 	}
 }
 @media (max-width: 760px) {

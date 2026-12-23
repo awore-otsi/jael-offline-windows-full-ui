@@ -26,16 +26,74 @@ export type OnboardingPreferences = {
 };
 export type ModalKind = "project" | "context" | "tools" | null;
 
+export type LocalPreferences = {
+	theme: Theme;
+	density: Density;
+	reduceMotion: boolean;
+};
+
+export type WorkspaceRecord = {
+	id: string;
+	name: string;
+	createdAt: string;
+	updatedAt: string;
+};
+
 export type LocalProject = {
 	id: string;
 	name: string;
 	description: string;
+	status: "active" | "archived";
+	demo: boolean;
+	createdAt: string;
 	updatedAt: string;
-	status: "Demo";
+	lastOpenedAt: string | null;
 };
 
-export type DemoConversation = { id: string; text: string };
-export type LocalActivity = { id: string; message: string };
+export type DemoConversation = {
+	id: string;
+	text: string;
+	demo: boolean;
+	createdAt: string;
+};
+
+export type LocalActivity = {
+	id: string;
+	category: string;
+	message: string;
+	status:
+		| "complete"
+		| "queued"
+		| "running"
+		| "stopped"
+		| "failed"
+		| "unavailable";
+	progress: number | null;
+	durationMs: number | null;
+	demo: boolean;
+	createdAt: string;
+};
+
+export type KnowledgePlaceholder = {
+	id: string;
+	title: string;
+	description: string;
+	status: string;
+	demo: boolean;
+};
+
+export type WorkspaceSnapshot = {
+	workspace: WorkspaceRecord;
+	preferences: LocalPreferences;
+	onboarding: {
+		complete: boolean;
+		profile: OnboardingPreferences | null;
+	};
+	projects: LocalProject[];
+	activities: LocalActivity[];
+	drafts: DemoConversation[];
+	knowledge: KnowledgePlaceholder[];
+};
 
 export type ScreenDefinition = {
 	id: AppScreen;
@@ -104,7 +162,7 @@ export const screenDefinitions: ScreenDefinition[] = [
 		id: "projects",
 		label: "Projects",
 		title: "Projects",
-		description: "Organize local demo projects and linked resources.",
+		description: "Organize local projects and linked resources.",
 		source: "P3.4 · 7.2",
 		status: "Demo only",
 	},
@@ -165,7 +223,7 @@ export const screenDefinitions: ScreenDefinition[] = [
 		id: "activity",
 		label: "Activity",
 		title: "Activity",
-		description: "Review local demo activity and task lifecycle states.",
+		description: "Review local activity and task lifecycle states.",
 		source: "P3.4 · 7.16",
 		status: "Demo only",
 	},

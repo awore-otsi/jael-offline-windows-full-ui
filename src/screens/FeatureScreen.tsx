@@ -24,6 +24,7 @@ import { multimodalCatalog } from "../data/catalog";
 import {
 	type AppScreen,
 	type DemoConversation,
+	type KnowledgePlaceholder,
 	type LocalActivity,
 	type LocalProject,
 	screenDefinitions,
@@ -34,10 +35,13 @@ type Props = {
 	projects: LocalProject[];
 	conversations: DemoConversation[];
 	activity: LocalActivity[];
+	knowledge: KnowledgePlaceholder[];
 	onNavigate: (screen: AppScreen) => void;
 	onToast: (message: string) => void;
 	onCreateProject: () => void;
-	onDeleteProject: (id: string) => void;
+	onOpenProject: (id: string) => void;
+	onRenameProject: (id: string) => void;
+	onArchiveProject: (id: string, archived: boolean) => void;
 	onSendMessage: (message: string) => void;
 };
 
@@ -78,18 +82,11 @@ const specialists = [
 	"Translation",
 	"Automation",
 ];
-const sampleFiles = [
-	"Supported formats",
-	"Import boundary",
-	"Version history",
-	"Provenance",
-	"Exclusions",
-	"Export rules",
-];
-
 function ScreenBadge({ label = "DEMO ONLY" }: { label?: string }) {
 	return (
-		<span className="status-pill status-demo">
+		<span
+			className={`status-pill ${label === "LOCAL" || label === "ARCHIVED" ? "status-muted" : "status-demo"}`}
+		>
 			<span className="status-dot" />
 			{label}
 		</span>
@@ -219,12 +216,21 @@ export function FeatureScreen({
 	projects,
 	conversations,
 	activity,
+	knowledge,
 	onNavigate,
 	onToast,
 	onCreateProject,
-	onDeleteProject,
+	onOpenProject,
+	onRenameProject,
+	onArchiveProject,
 	onSendMessage,
 }: Props) {
+	const [showArchivedProjects, setShowArchivedProjects] = useState(false);
+	const visibleProjects = projects.filter((project) =>
+		showArchivedProjects
+			? project.status === "archived"
+			: project.status === "active",
+	);
 	const definition =
 		screenDefinitions.find((item) => item.id === screen) ??
 		screenDefinitions[0];
@@ -272,40 +278,75 @@ export function FeatureScreen({
 					}
 				>
 					<div className="project-list">
-						{projects.map((project) => (
-							<article className="project-row" key={project.id}>
-								<span className="project-tile">
-									<FolderOpen size={19} />
+						{visibleProjects.length ? (
+							visibleProjects.map((project) => (
+								<article className="project-row" key={project.id}>
+									<span className="project-tile">
+										<FolderOpen size={19} />
+									</span>
+									<div className="project-details">
+										<strong>{project.name}</strong>
+										<span>{project.description}</span>
+										<small>
+											Updated {new Date(project.updatedAt).toLocaleDateString()}{" "}
+											· {project.demo ? "Demo record" : "Stored on this device"}
+										</small>
+									</div>
+									<ScreenBadge
+										label={
+											project.status === "archived"
+												? "ARCHIVED"
+												: project.demo
+													? "DEMO"
+													: "LOCAL"
+										}
+									/>
+									<div className="project-actions">
+										<button
+											type="button"
+											className="text-button"
+											onClick={() => onOpenProject(project.id)}
+										>
+											Open <ArrowRight size={14} />
+										</button>
+										<button
+											type="button"
+											className="text-button"
+											onClick={() => onRenameProject(project.id)}
+										>
+											Rename
+										</button>
+										<button
+											type="button"
+											className="text-button"
+											onClick={() =>
+												onArchiveProject(
+													project.id,
+													project.status !== "archived",
+												)
+											}
+										>
+											{project.status === "archived" ? "Restore" : "Archive"}
+										</button>
+									</div>
+								</article>
+							))
+						) : (
+							<div className="empty-state">
+								<span>
+									{showArchivedProjects
+										? "No archived projects"
+										: "No active projects"}
 								</span>
-								<div className="project-details">
-									<strong>{project.name}</strong>
-									<span>{project.description}</span>
-									<small>Updated {project.updatedAt} · Local demo</small>
-								</div>
-								<ScreenBadge label="LOCAL DEMO" />
-								<button
-									type="button"
-									className="text-button"
-									onClick={() => {
-										onNavigate("app-studio");
-										onToast(`Opened ${project.name} in the App Studio demo.`);
-									}}
-								>
-									Open <ArrowRight size={14} />
-								</button>
-								<button
-									type="button"
-									className="text-button text-danger"
-									onClick={() => onDeleteProject(project.id)}
-								>
-									Delete
-								</button>
-							</article>
-						))}
+								<small>
+									Project records remain on this device until you archive them.
+								</small>
+							</div>
+						)}
 					</div>
 					<p className="panel-footnote">
-						Demo records are held in memory for this session. No project files
-						or remote workspace are created.
+						Projects are local records only. Jael does not create or execute
+						project files in this build.
 					</p>
 				</Panel>
 				<Panel title="Project lifecycle">
@@ -313,24 +354,11 @@ export function FeatureScreen({
 						<button
 							type="button"
 							className="button-secondary"
-							onClick={() =>
-								onToast(
-									"Archive is preview-only in this build. No project was changed.",
-								)
-							}
+							onClick={() => setShowArchivedProjects((value) => !value)}
 						>
-							Archive sample
-						</button>
-						<button
-							type="button"
-							className="button-secondary"
-							onClick={() =>
-								onToast(
-									"Restore preview is available in the product blueprint; no data changed.",
-								)
-							}
-						>
-							Restore preview
+							{showArchivedProjects
+								? "Show active projects"
+								: `Show archived projects (${projects.filter((project) => project.status === "archived").length})`}
 						</button>
 					</div>
 				</Panel>
@@ -364,7 +392,9 @@ export function FeatureScreen({
 									>
 										<MessageCircle size={16} />
 										<span>{item.text}</span>
-										<span className="demo-dot-label">Demo</span>
+										<span className="demo-dot-label">
+											{item.demo ? "Demo draft" : "Local draft"}
+										</span>
 									</button>
 								))
 							) : (
@@ -907,20 +937,21 @@ export function FeatureScreen({
 							</button>
 						</div>
 						<div className="file-rows">
-							{sampleFiles.map((item) => (
+							{knowledge.map((item) => (
 								<button
 									className="file-row"
 									type="button"
-									key={item}
-									onClick={() =>
-										onToast(
-											`${item}: shown as a product rule, not an active parser.`,
-										)
-									}
+									key={item.id}
+									onClick={() => {
+										setSelectedFile(item.title);
+										onToast(item.description);
+									}}
 								>
 									<FileText size={15} />
-									<span>{item}</span>
-									<span className="demo-dot-label">Preview</span>
+									<span>{item.title}</span>
+									<span className="demo-dot-label">
+										{item.demo ? "Demo" : item.status}
+									</span>
 								</button>
 							))}
 						</div>
@@ -1215,7 +1246,7 @@ export function FeatureScreen({
 							type="button"
 							className="button-secondary"
 							onClick={() =>
-								onToast("Demo activity is in-memory and was not exported.")
+								onToast("Activity export is unavailable; no file was created.")
 							}
 						>
 							Export preview
@@ -1224,23 +1255,31 @@ export function FeatureScreen({
 				/>
 				<Panel title="Recent activity">
 					<div className="activity-list">
-						{activity.map((item, index) => (
+						{activity.map((item) => (
 							<div className="activity-row" key={item.id}>
 								<span className="activity-mark" />
 								<div>
 									<strong>{item.message}</strong>
 									<small>
-										Local demo event · {index === 0 ? "Just now" : "Earlier"}
+										{item.category} ·{" "}
+										{new Date(item.createdAt).toLocaleString()} · {item.status}
+										{item.progress !== null ? ` · ${item.progress}%` : ""}
+										{item.durationMs !== null ? ` · ${item.durationMs} ms` : ""}
 									</small>
 								</div>
-								<span className="demo-dot-label">Not synced</span>
+								<span className="demo-dot-label">
+									{item.demo ? "Demo" : "Stored locally"}
+								</span>
 							</div>
 						))}
 					</div>
 					{!activity.length && (
 						<div className="empty-state">
 							<span>No activity yet</span>
-							<small>Local demo actions will appear here.</small>
+							<small>
+								Saved local actions and explicitly labelled demo steps appear
+								here.
+							</small>
 						</div>
 					)}
 				</Panel>
@@ -1275,14 +1314,19 @@ export function FeatureScreen({
 				<Panel title="Workspace overview">
 					<div className="overview-stats">
 						<div>
-							<strong>{projects.length.toString().padStart(2, "0")}</strong>
-							<span>Demo projects</span>
+							<strong>
+								{projects
+									.filter((project) => project.status === "active")
+									.length.toString()
+									.padStart(2, "0")}
+							</strong>
+							<span>Local projects</span>
 						</div>
 						<div>
 							<strong>
 								{conversations.length.toString().padStart(2, "0")}
 							</strong>
-							<span>Local drafts</span>
+							<span>Saved drafts</span>
 						</div>
 						<div>
 							<strong>0</strong>

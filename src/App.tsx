@@ -9,112 +9,33 @@ import { FeatureScreen } from "./screens/FeatureScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { OnboardingDialog } from "./screens/OnboardingDialog";
 import { SettingsScreen } from "./screens/SettingsScreen";
-import { jaelPort } from "./services/jaelPort";
+import type { Envelope } from "./services/jaelPort";
+import { demoWorkspaceSnapshot, jaelPort } from "./services/jaelPort";
 import type {
 	AppScreen,
-	DemoConversation,
 	Density,
 	LocalActivity,
+	LocalPreferences,
 	LocalProject,
 	ModalKind,
 	OnboardingPreferences,
 	Theme,
+	WorkspaceSnapshot,
 } from "./types";
 
-export type Result = { requestId: string } & (
-	| { success: true; data: { launches: number }; completedAt: string }
-	| {
-			success: false;
-			error: {
-				code: string;
-				message: string;
-				category: string;
-				retryable: boolean;
-			};
-			occurredAt: string;
-	  }
-);
+export type Result = Envelope<{ launches: number }>;
 export const read = (scope: string) =>
 	invoke<Result>("diagnostics_get_summary", { request: { scope } });
 
-type Preferences = { theme: Theme; density: Density; reduceMotion: boolean };
-const PREFERENCE_KEY = "jael.ui-preferences.v1";
-const ONBOARDING_KEY = "jael.onboarding-complete.v1";
-const ONBOARDING_PROFILE_KEY = "jael.onboarding-profile.v1";
-const onboardingGoals = new Set(["Research", "Design", "Code", "Build apps"]);
-const onboardingExperiences = [
-	"Exploring",
-	"Focused projects",
-	"Building with code",
-] as const;
-const DEFAULT_PREFERENCES: Preferences = {
+type BackendMode = "local" | "demo" | "unavailable";
+const DEFAULT_PREFERENCES: LocalPreferences = {
 	theme: "dark",
 	density: "comfortable",
 	reduceMotion: false,
 };
-const initialProjects: LocalProject[] = [
-	{
-		id: "coastal-access",
-		name: "Coastal access",
-		description: "Sample planning workspace",
-		updatedAt: "Today",
-		status: "Demo",
-	},
-	{
-		id: "field-notes",
-		name: "Field notes",
-		description: "Illustrative local research notes",
-		updatedAt: "Yesterday",
-		status: "Demo",
-	},
-];
 
-function loadPreferences(): Preferences {
-	try {
-		const saved = localStorage.getItem(PREFERENCE_KEY);
-		if (!saved) return DEFAULT_PREFERENCES;
-		const value = JSON.parse(saved) as Partial<Preferences>;
-		return {
-			theme: value.theme === "light" ? "light" : "dark",
-			density: value.density === "compact" ? "compact" : "comfortable",
-			reduceMotion: value.reduceMotion === true,
-		};
-	} catch {
-		return DEFAULT_PREFERENCES;
-	}
-}
-
-function shouldShowOnboarding() {
-	try {
-		return localStorage.getItem(ONBOARDING_KEY) !== "true";
-	} catch {
-		return true;
-	}
-}
-
-function loadOnboardingPreferences(): OnboardingPreferences | null {
-	try {
-		const saved = localStorage.getItem(ONBOARDING_PROFILE_KEY);
-		if (!saved) return null;
-		const value = JSON.parse(saved) as Partial<OnboardingPreferences>;
-		return {
-			displayName:
-				typeof value.displayName === "string"
-					? value.displayName.slice(0, 48)
-					: "",
-			personalGreeting: value.personalGreeting === true,
-			selectedGoals: Array.isArray(value.selectedGoals)
-				? value.selectedGoals.filter((goal) => onboardingGoals.has(goal))
-				: [],
-			experience: onboardingExperiences.includes(
-				value.experience as (typeof onboardingExperiences)[number],
-			)
-				? (value.experience as OnboardingPreferences["experience"])
-				: "Exploring",
-		};
-	} catch {
-		return null;
-	}
+function errorMessage(error: unknown) {
+	return error instanceof Error ? error.message : "Local operation failed.";
 }
 
 export function App() {
@@ -122,21 +43,76 @@ export function App() {
 	const [collapsed, setCollapsed] = useState(false);
 	const [paletteOpen, setPaletteOpen] = useState(false);
 	const [modal, setModal] = useState<ModalKind>(null);
-	const [theme, setTheme] = useState<Theme>(() => loadPreferences().theme);
-	const [density, setDensity] = useState<Density>(
-		() => loadPreferences().density,
-	);
+	const [theme, setTheme] = useState<Theme>(DEFAULT_PREFERENCES.theme);
+	const [density, setDensity] = useState<Density>(DEFAULT_PREFERENCES.density);
 	const [reduceMotion, setReduceMotion] = useState(
-		() => loadPreferences().reduceMotion,
+		DEFAULT_PREFERENCES.reduceMotion,
 	);
-	const [onboardingOpen, setOnboardingOpen] = useState(shouldShowOnboarding);
+	const [onboardingOpen, setOnboardingOpen] = useState(false);
 	const [onboardingProfile, setOnboardingProfile] =
-		useState<OnboardingPreferences | null>(loadOnboardingPreferences);
-	const [projects, setProjects] = useState(initialProjects);
-	const [conversations, setConversations] = useState<DemoConversation[]>([]);
+		useState<OnboardingPreferences | null>(null);
+	const [projects, setProjects] = useState<LocalProject[]>(
+		demoWorkspaceSnapshot.projects,
+	);
+	const [conversations, setConversations] = useState(
+		demoWorkspaceSnapshot.drafts,
+	);
 	const [activity, setActivity] = useState<LocalActivity[]>([]);
+	const [knowledge, setKnowledge] = useState(demoWorkspaceSnapshot.knowledge);
+	const [workspaceName, setWorkspaceName] = useState(
+		demoWorkspaceSnapshot.workspace.name,
+	);
+	const [backendMode, setBackendMode] = useState<BackendMode>("demo");
+	const [hydrated, setHydrated] = useState(false);
 	const [toast, setToast] = useState("");
 	const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	const showToast = useCallback((message: string) => {
+		setToast(message);
+		if (toastTimer.current) window.clearTimeout(toastTimer.current);
+		toastTimer.current = window.setTimeout(() => setToast(""), 3600);
+	}, []);
+
+	const applySnapshot = useCallback((snapshot: WorkspaceSnapshot) => {
+		setTheme(snapshot.preferences.theme);
+		setDensity(snapshot.preferences.density);
+		setReduceMotion(snapshot.preferences.reduceMotion);
+		setOnboardingOpen(!snapshot.onboarding.complete);
+		setOnboardingProfile(snapshot.onboarding.profile);
+		setProjects(snapshot.projects);
+		setConversations(snapshot.drafts);
+		setActivity(snapshot.activities);
+		setKnowledge(snapshot.knowledge);
+		setWorkspaceName(snapshot.workspace.name);
+	}, []);
+
+	useEffect(() => {
+		let mounted = true;
+		void jaelPort
+			.getWorkspace()
+			.then((result) => {
+				if (!mounted) return;
+				applySnapshot(result.data);
+				setBackendMode(result.mode);
+				setHydrated(true);
+			})
+			.catch((error: unknown) => {
+				if (!mounted) return;
+				setProjects([]);
+				setConversations([]);
+				setActivity([]);
+				setKnowledge([]);
+				setOnboardingOpen(false);
+				setBackendMode("unavailable");
+				setHydrated(true);
+				showToast(
+					`Local workspace could not be opened: ${errorMessage(error)}`,
+				);
+			});
+		return () => {
+			mounted = false;
+		};
+	}, [applySnapshot, showToast]);
 
 	useEffect(() => {
 		document.documentElement.dataset.theme = theme;
@@ -144,17 +120,13 @@ export function App() {
 		document.documentElement.dataset.reduceMotion = reduceMotion
 			? "true"
 			: "false";
-		try {
-			localStorage.setItem(
-				PREFERENCE_KEY,
-				JSON.stringify({ theme, density, reduceMotion }),
+		if (!hydrated || backendMode !== "local") return;
+		void jaelPort
+			.savePreferences({ theme, density, reduceMotion })
+			.catch((error: unknown) =>
+				showToast(`Preferences could not be saved: ${errorMessage(error)}`),
 			);
-		} catch {
-			setToast(
-				"Preferences could not be saved. This session will continue without persistence.",
-			);
-		}
-	}, [theme, density, reduceMotion]);
+	}, [theme, density, reduceMotion, hydrated, backendMode, showToast]);
 
 	useEffect(() => {
 		function onKeyDown(event: KeyboardEvent) {
@@ -171,69 +143,151 @@ export function App() {
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, []);
 
-	const showToast = useCallback((message: string) => {
-		setToast(message);
-		if (toastTimer.current) window.clearTimeout(toastTimer.current);
-		toastTimer.current = window.setTimeout(() => setToast(""), 3600);
-	}, []);
+	const logActivity = useCallback(
+		async (message: string, category: ActivityInputCategory = "workspace") => {
+			try {
+				const result = await jaelPort.recordActivity({
+					category,
+					message,
+					status: "complete",
+					progress: 100,
+					durationMs: null,
+					demo: backendMode !== "local",
+				});
+				setActivity((current) => [result.data, ...current].slice(0, 200));
+			} catch (error) {
+				showToast(`Activity could not be saved: ${errorMessage(error)}`);
+			}
+		},
+		[backendMode, showToast],
+	);
 
-	function logActivity(message: string) {
-		const entry = jaelPort.recordActivity(message);
-		setActivity((current) => [entry, ...current]);
+	async function addProject(name: string, description: string) {
+		try {
+			const result = await jaelPort.createProject({ name, description });
+			setProjects((current) => [result.data, ...current]);
+			void logActivity("Created a project", "project");
+			setScreen("projects");
+			showToast(
+				result.mode === "demo"
+					? result.notice
+					: "Project saved to this device. No project files were generated.",
+			);
+		} catch (error) {
+			showToast(`Project could not be created: ${errorMessage(error)}`);
+		}
 	}
 
-	function addProject(name: string, description: string) {
-		const result = jaelPort.createProject({ name, description });
-		setProjects((current) => [result.data, ...current]);
-		logActivity(`Created local demo project “${name}”`);
-		setScreen("projects");
-		showToast(result.notice);
-	}
-
-	function deleteProject(id: string) {
+	async function archiveProject(id: string, archived: boolean) {
 		const project = projects.find((item) => item.id === id);
 		if (!project) return;
 		if (
+			archived &&
 			!window.confirm(
-				`Delete the local demo project “${project.name}”? This only removes its in-memory sample record.`,
+				`Archive “${project.name}”? The project record will be retained and can be restored later.`,
 			)
 		)
 			return;
-		const result = jaelPort.deleteProject(project);
-		setProjects((current) =>
-			current.filter((item) => item.id !== result.data.id),
-		);
-		logActivity(`Removed local demo project “${project.name}”`);
-		showToast(result.notice);
-	}
-
-	function sendMessage(message: string) {
-		const result = jaelPort.saveConversationDraft(message);
-		setConversations((current) => [result.data, ...current]);
-		logActivity("Saved a local conversation draft");
-		setScreen("conversations");
-		showToast(result.notice);
-	}
-
-	function finishOnboarding(preferences: OnboardingPreferences | null) {
 		try {
-			localStorage.setItem(ONBOARDING_KEY, "true");
-			if (preferences) {
-				localStorage.setItem(
-					ONBOARDING_PROFILE_KEY,
-					JSON.stringify(preferences),
-				);
-			} else {
-				localStorage.removeItem(ONBOARDING_PROFILE_KEY);
-			}
-		} catch {
-			showToast(
-				"Onboarding is complete for this session; browser storage is unavailable.",
+			const result = await jaelPort.setProjectArchived(id, archived, project);
+			setProjects((current) =>
+				current.map((item) => (item.id === id ? result.data : item)),
 			);
+			void logActivity(
+				archived ? "Archived a project" : "Restored a project",
+				"project",
+			);
+			showToast(
+				result.mode === "demo"
+					? result.notice
+					: archived
+						? "Project archived locally; its data was retained."
+						: "Project restored locally.",
+			);
+		} catch (error) {
+			showToast(`Project could not be updated: ${errorMessage(error)}`);
 		}
-		setOnboardingProfile(preferences);
-		setOnboardingOpen(false);
-		logActivity("Completed local onboarding");
+	}
+
+	async function renameProject(id: string) {
+		const project = projects.find((item) => item.id === id);
+		if (!project) return;
+		const name = window.prompt("Project name", project.name)?.trim();
+		if (!name || name === project.name) return;
+		try {
+			const result = await jaelPort.renameProject(
+				{ id, name, description: project.description },
+				project,
+			);
+			setProjects((current) =>
+				current.map((item) => (item.id === id ? result.data : item)),
+			);
+			void logActivity("Renamed a project", "project");
+			showToast(
+				result.mode === "demo" ? result.notice : "Project name saved locally.",
+			);
+		} catch (error) {
+			showToast(`Project could not be renamed: ${errorMessage(error)}`);
+		}
+	}
+
+	async function openProject(id: string) {
+		const project = projects.find((item) => item.id === id);
+		if (!project) return;
+		try {
+			const result = await jaelPort.openProject(id, project);
+			setProjects((current) =>
+				current.map((item) => (item.id === id ? result.data : item)),
+			);
+			void logActivity("Opened a project", "project");
+			setScreen("app-studio");
+			showToast(
+				result.mode === "demo"
+					? result.notice
+					: `Opened ${result.data.name}. No project files or code were executed.`,
+			);
+		} catch (error) {
+			showToast(`Project could not be opened: ${errorMessage(error)}`);
+		}
+	}
+
+	async function sendMessage(message: string) {
+		try {
+			const result = await jaelPort.saveDraft(message);
+			setConversations((current) => [result.data, ...current]);
+			void logActivity("Saved a local conversation draft", "conversation");
+			setScreen("conversations");
+			showToast(
+				result.mode === "demo"
+					? result.notice
+					: "Draft saved locally. No model request was sent.",
+			);
+		} catch (error) {
+			showToast(`Draft could not be saved: ${errorMessage(error)}`);
+		}
+	}
+
+	async function finishOnboarding(preferences: OnboardingPreferences | null) {
+		try {
+			const result = await jaelPort.finishOnboarding(preferences);
+			setOnboardingProfile(result.data.profile);
+			setOnboardingOpen(false);
+			void logActivity("Completed local onboarding", "workspace");
+			if (result.mode === "demo") showToast(result.notice);
+		} catch (error) {
+			showToast(`Onboarding could not be saved: ${errorMessage(error)}`);
+		}
+	}
+
+	function navigateTo(nextScreen: AppScreen) {
+		setScreen(nextScreen);
+		if (nextScreen !== "projects" || backendMode !== "local") return;
+		void jaelPort
+			.listProjects()
+			.then((result) => setProjects(result.data))
+			.catch((error: unknown) =>
+				showToast(`Project list could not be loaded: ${errorMessage(error)}`),
+			);
 	}
 
 	return (
@@ -243,7 +297,7 @@ export function App() {
 				collapsed={collapsed}
 				theme={theme}
 				onCollapse={() => setCollapsed((value) => !value)}
-				onNavigate={setScreen}
+				onNavigate={navigateTo}
 				onNewSession={() => {
 					setScreen("conversations");
 					showToast("New local conversation draft. No model is connected.");
@@ -255,7 +309,7 @@ export function App() {
 				<Header
 					screen={screen}
 					onSearch={() => setPaletteOpen(true)}
-					onNavigate={setScreen}
+					onNavigate={navigateTo}
 					onToast={showToast}
 				/>
 				<main className="main-content" id="main-content">
@@ -266,7 +320,9 @@ export function App() {
 									? onboardingProfile.displayName
 									: ""
 							}
-							onNavigate={setScreen}
+							workspaceName={workspaceName}
+							backendMode={backendMode}
+							onNavigate={navigateTo}
 							onToast={showToast}
 							onSend={sendMessage}
 							onOpenContext={() => setModal("context")}
@@ -274,10 +330,11 @@ export function App() {
 						/>
 					)}
 					{screen === "blueprint" && (
-						<BlueprintScreen onNavigate={setScreen} onToast={showToast} />
+						<BlueprintScreen onNavigate={navigateTo} onToast={showToast} />
 					)}
 					{screen === "settings" && (
 						<SettingsScreen
+							backendMode={backendMode}
 							theme={theme}
 							density={density}
 							reduceMotion={reduceMotion}
@@ -295,10 +352,13 @@ export function App() {
 								projects={projects}
 								conversations={conversations}
 								activity={activity}
-								onNavigate={setScreen}
+								knowledge={knowledge}
+								onNavigate={navigateTo}
 								onToast={showToast}
 								onCreateProject={() => setModal("project")}
-								onDeleteProject={deleteProject}
+								onOpenProject={openProject}
+								onRenameProject={renameProject}
+								onArchiveProject={archiveProject}
 								onSendMessage={sendMessage}
 							/>
 						)}
@@ -307,7 +367,7 @@ export function App() {
 			{paletteOpen && (
 				<CommandPalette
 					onClose={() => setPaletteOpen(false)}
-					onNavigate={setScreen}
+					onNavigate={navigateTo}
 				/>
 			)}
 			<Modal
@@ -316,7 +376,7 @@ export function App() {
 				onCreateProject={addProject}
 				onToast={showToast}
 			/>
-			{onboardingOpen && (
+			{hydrated && onboardingOpen && (
 				<OnboardingDialog
 					onComplete={finishOnboarding}
 					onSkip={() => finishOnboarding(null)}
@@ -332,3 +392,6 @@ export function App() {
 		</div>
 	);
 }
+
+type ActivityInputCategory =
+	"workspace" | "project" | "conversation" | "settings" | "task";
