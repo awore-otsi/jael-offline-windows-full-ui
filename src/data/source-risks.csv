@@ -1,0 +1,25 @@
+﻿MD line,Risk ID,Category,Description,Initial probability,Initial impact,Score,Role
+51051,JAEL-RSK-001,ARC,Architectural boundaries may become inconsistent across workspaces and services.,3,4,12,R02
+51052,JAEL-RSK-002,DEL,Actual team capacity may not support the proposed delivery sequence.,3,4,12,R03
+51053,JAEL-RSK-003,SCP,Requirements may be interpreted differently across product and engineering work.,3,4,12,R01 / R03
+51054,JAEL-RSK-004,INT,"Third-party provider APIs, SDKs or service behaviours may change or become unavailable.",4,3,12,R07
+51055,JAEL-RSK-005,DAT,Database schema changes may break resource relationships or existing user data.,3,5,15,R06
+51056,JAEL-RSK-006,SEC,"Credentials or sensitive provider information may be exposed through application interfaces, logs or storage.",3,5,15,R13
+51057,JAEL-RSK-007,SEC,"Permission enforcement may be inconsistent between UI, Rust services and agent tools.",3,5,15,R13 / R05
+51058,JAEL-RSK-008,AIQ,Jael may produce inaccurate answers or insufficiently supported research conclusions.,4,4,16,R07 / R08
+51059,JAEL-RSK-009,AGT,"Agents may execute unintended, excessive or unsafe operations.",3,5,15,R09 / R13
+51060,JAEL-RSK-010,PRF,Local inference and application workloads may exceed available hardware resources.,4,4,16,R05 / R07
+51061,JAEL-RSK-011,DES,Design Studio may not achieve the required professional design and interaction quality.,3,4,12,R10
+51062,JAEL-RSK-012,APP,"Generated applications may fail to build, run or meet security expectations.",4,4,16,R11
+51063,JAEL-RSK-013,WIN,"Windows packaging, installation or runtime dependency management may fail on supported systems.",3,4,12,R15
+51064,JAEL-RSK-014,OPS,Application crashes or interrupted operations may leave incomplete task or resource states.,3,4,12,R03 / R05
+51065,JAEL-RSK-015,GAT,NIKA AI Hub integration may be incorrectly coupled to gateway internals or Jael-specific assumptions.,3,4,12,R07 / R02
+51066,JAEL-RSK-016,RES,Important technical knowledge may be concentrated in one engineer or role.,3,3,9,R03
+51067,JAEL-RSK-017,REL,"Release, update or recovery processes may be incomplete when the product is ready for distribution.",3,4,12,R15
+51068,JAEL-RSK-018,DAT,"Knowledge ingestion, indexing or retrieval may produce incomplete or stale results.",3,4,12,R08
+51069,JAEL-RSK-019,INT,Shared context and handoffs may lose provenance or introduce inconsistent resource versions.,3,4,12,R02 / R06
+51070,JAEL-RSK-020,PRF,Long-running tasks may block the interface or cause resource contention.,3,4,12,R05 / R03
+51071,JAEL-RSK-021,SEC,Prompt injection or malicious external content may influence tool execution or privileged workflows.,3,5,15,R13 / R09
+51072,JAEL-RSK-022,SCP,Advanced features may be prioritised before foundational capabilities are reliable.,3,4,12,R01 / R03
+51073,JAEL-RSK-023,WIN,Local model runtime availability may be incorrectly assumed instead of managed and reported by the application.,3,4,12,R05 / R07
+51074,JAEL-RSK-024,OPS,Inadequate operational visibility may make failures difficult to diagnose and recover from.,3,3,9,R03 / R15

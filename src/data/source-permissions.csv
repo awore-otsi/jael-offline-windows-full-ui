@@ -1,0 +1,16 @@
+﻿Rule,Action,Awore,Worker,Negative check
+R01,Enroll,Local verified setup once,Denied,Second binding refused
+R02,Unlock,Reauthenticate,Denied,Stale session refused
+R04,Read,Scoped grant,Delegated read,Wrong project denied
+R04,Create,Scoped create,Exact grant,Overwrite denied
+R05,Edit,Review affected files,Approved changes only,Changed base refused
+R06,Approve,Bound decision,Denied,Digest mismatch
+R07,Delete,Confirm exact targets,No independent consent,Extra path denied
+R07,Spend,Confirm cap and route,Bound allowance only,Exceeded cap blocked
+R08,Inspect audit,Redacted scoped view,No general access,Secret absent
+R09,Search,Scoped index,Filtered results,Revoked snippet absent
+R09,Export,Confirm destination,Approved payload,New destination refused
+R10,Run,Confirm command and scope,Supervised grant,Changed arguments denied
+R10,Manage secret,Owner via vault,Opaque reference only,Raw value denied
+R11,Stop,Owned tasks,Delegated task only,Unrelated process survives
+R11,Restore,Confirm preview,No independent authority,Stale preview blocked

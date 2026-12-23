@@ -1,0 +1,16 @@
+﻿MD line,Scenario ID,Scenario,Required result,Proposed proof by,Additional challenge,Test status
+52471,E2E-001,Onboard a new user,Preferences persist and personalise Home without restricting workspaces,M1,Defer onboarding and restart,Not run
+52472,E2E-002,Create and reopen a project,Project and associated resources persist,M2,Deny another project access,Not run
+52473,E2E-003,Complete an Intelligence conversation,Model response and conversation history are retained,M3,Cancel stream and reopen,Not run
+52474,E2E-004,Perform research and save findings,"Sources, citations and synthesis remain linked",M4,Contradictory source and expired grant,Not run
+52475,E2E-005,Transfer research into Design Studio,Selected findings and source references remain available,M6,Exclude a private source,Not run
+52476,E2E-006,Create a design and hand it to App Studio,Relevant design structure and context are transferred,M7,Preserve original design version,Not run
+52477,E2E-007,Generate an application and open it in Development,Generated project can be built or its actual failure is reported,M8,Broken build and clean rebuild,Not run
+52478,E2E-008,Execute an agent task,"Permissions, approvals, execution records and outcomes are correct",M5,Change target after approval,Not run
+52479,E2E-009,Use a local model,Request reaches the configured local runtime and returns a real result,M3,Runtime absent with offline policy,Not run
+52480,E2E-010,Use a remote provider,"Authentication, request and response handling work",M3,Revoke a test credential,Not run
+52481,E2E-011,Use NIKA AI Hub,A compatible gateway request completes through the documented contract,M3,Gateway offline without silent fallback,Not run
+52482,E2E-012,Interrupt an operation,Application preserves state and presents an accurate interruption outcome,M5,Terminate worker after write,Not run
+52483,E2E-013,Restart the application,Persistent data and appropriate workspace state remain available,M2,Restore interrupted session,Not run
+52484,E2E-014,Attempt unauthorised access,Backend enforcement denies the operation,M2,Deny direct IPC call,Not run
+52485,E2E-015,Recover from a supported backup,Restored data and relationships are consistent,M9,Restore from incomplete backup,Not run

@@ -1,0 +1,68 @@
+name: Jael Windows desktop
+on:
+  push:
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy,rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - working-directory: src-tauri
+        run: cargo fmt --check
+      - working-directory: src-tauri
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - working-directory: src-tauri
+        run: cargo test --locked
+      - name: Launch real WebView twice
+        shell: pwsh
+        run: |
+          $env:VITE_SMOKE='1'
+          npm run tauri -- build --debug --no-bundle --features smoke -- --locked
+          if ($LASTEXITCODE) { throw "Smoke build failed" }
+          foreach ($n in 1,2) {
+            $log = "$env:RUNNER_TEMP/launch$n.log"
+            $proc = Start-Process -FilePath ./src-tauri/target/debug/jael-s0.exe -PassThru -RedirectStandardOutput $log -WindowStyle Hidden
+            if (!$proc.WaitForExit(60000)) { $proc.Kill(); throw "Bridge timeout" }
+            $proc.WaitForExit()
+            Get-Content $log
+            if ($proc.ExitCode -ne 0 -or !(Select-String -Path $log -SimpleMatch "JAEL_SMOKE_COMPLETE Some($n)")) { throw "Relaunch failed" }
+          }
+      - name: Package unsigned offline Windows installer
+        run: npm run tauri -- build --bundles nsis -- --locked
+      - name: Zip unsigned installer
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (!$installer) { throw "NSIS installer not found" }
+          $zipPath = Join-Path $installer.DirectoryName ($installer.BaseName + ".zip")
+          Compress-Archive -Path $installer.FullName -DestinationPath $zipPath -Force
+          Add-Content $env:GITHUB_STEP_SUMMARY "Unsigned offline installer: $($installer.Name)"
+          Add-Content $env:GITHUB_STEP_SUMMARY "Publisher: Jael - Created by OTSI Ltd."
+          Add-Content $env:GITHUB_STEP_SUMMARY "Code signing is not configured; Windows SmartScreen may show an unknown-publisher warning."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-jael-offline-windows-x64
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/nsis/*.zip
+          if-no-files-found: error

@@ -1,0 +1,20 @@
+﻿MD line,Requirement / source AC,Scope,Architecture,P2.10 package & stage,Test,Gate,Proposed p.920 cross-reference,Mapping status,Execution
+19207,ADD002-MM-001 / JAEL-ADD-002-AC01,"Image generation/editing, iteration, versions and export",P3.2/P3.6/P3.9,P4.2 WBS-MM-IMG; Stage C,T-ADD002-01,Gate C,WBS-MM-IMG,Matching ID,No evidence reviewed
+19208,ADD002-MM-002 / JAEL-ADD-002-AC02,"Video generation/processing, job visibility and export",P3.2/P3.4/P3.7,WBS-MM-VID; Stage F,T-ADD002-02,Gate F,WBS-MM-MEDIA,Review / resolve,No evidence reviewed
+19209,ADD002-MM-003 / JAEL-ADD-002-AC03,"Audio generation, transcription and processing",P3.2/P3.4/P3.6/P3.7,WBS-MM-AUD; Stage F,T-ADD002-03,Gate F,WBS-MM-MEDIA,Review / resolve,No evidence reviewed
+19210,ADD002-MM-004 / JAEL-ADD-002-AC04,Editable design with layers/components,P3.2/P3.9,WBS-DES; Stage D,T-ADD002-04,Gate D,WBS-DES-WEB,Review / resolve,No evidence reviewed
+19211,ADD002-APP-001 / JAEL-ADD-002-AC05,Functional app planning/generation/preview/source export,P3.10/P3.11,WBS-APP; Stage E,T-ADD002-05,Gate E,WBS-APP,Matching ID,No evidence reviewed
+19212,ADD002-DOC-001 / JAEL-ADD-002-AC06,Professional document create/edit/export,P3.2/P3.3/P3.4,WBS-DOC; Stage B,T-ADD002-06,Gate B,WBS-DOC,Matching ID,No evidence reviewed
+19213,ADD002-DOC-002 / JAEL-ADD-002-AC07,Spreadsheet import/understanding/analysis/output,P3.2/P3.3/P3.4,WBS-SHEET; Stage B,T-ADD002-07,Gate B,WBS-SHEET,Matching ID,No evidence reviewed
+19214,ADD002-DOC-003 / JAEL-ADD-002-AC08,Structured presentation create/edit/export,P3.2/P3.3/P3.4,WBS-PRES; Stage B,T-ADD002-08,Gate B,WBS-PRES,Matching ID,No evidence reviewed
+19215,ADD002-FIL-001 / JAEL-ADD-002-AC09,Declared multimodal file ingestion and understanding,P3.2/P3.3/P3.8,WBS-FILE; Stage A,T-ADD002-09,Gate A,WBS-FILE,Matching ID,No evidence reviewed
+19216,ADD002-FIL-002 / JAEL-ADD-002-AC10,Cross-file answers with provenance,P3.3/P3.8,WBS-INDEX; Stage A/B,T-ADD002-10,Gate A/B,WBS-FILE + EPIC 09,Review / resolve,No evidence reviewed
+19217,ADD002-PRV-001 / JAEL-ADD-002-AC11,Truthful operation/provider/limitation reporting,P3.6/P3.7,WBS-CAP; Stage A,T-ADD002-11,Gate A,WBS-MM-CAP,Review / resolve,No evidence reviewed
+19218,ADD002-SEC-001 / JAEL-ADD-002-AC12,Untrusted files cannot bypass policy/permissions,P3.5/P3.12,WBS-SEC; Stage A,T-ADD002-12,Gate A and every later gate,EPIC 04 + SWP-03,Review / resolve,No evidence reviewed
+19219,ADD002-XWK-001 / JAEL-ADD-002-AC13,Authorized context retained across workflows,P3.1/P3.7/P3.8,WBS-XWK; Stage A–H,T-ADD002-13,Gate H / relevant stage,WBS-AUT-XWK + EPIC 07,Review / resolve,No evidence reviewed
+19220,ADD002-JOB-001 / JAEL-ADD-002-AC14,Export integrity and declared-format compatibility,P3.3/P3.4/P3.12,WBS-EXPORT; Stage B onward,T-ADD002-14,Relevant stage gate,WBS-QA-ADD002 + relevant domain package,Review / resolve,No evidence reviewed
+19221,ADD002-PRV-002,Local/external/hybrid capability routing with consent,P3.6/P3.5,WBS-CAP; Stage A,T-ADD002-15,Gate A,WBS-MM-CAP,Review / resolve,No evidence reviewed
+19222,ADD002-FIL-003,"Format-operation matrix, version/provenance and histories",P3.3/P3.8,WBS-FILE; Stage A,T-ADD002-16,Gate A,WBS-FILE,Matching ID,No evidence reviewed
+19223,ADD002-JOB-002,"Queue, progress, cancel, retry, recovery/resource control",P3.4/P3.7/P3.12,WBS-JOB; Stage A,T-ADD002-17,Gate A,WBS-JOB,Matching ID,No evidence reviewed
+19224,ADD002-SEC-002,"Sandboxing, archive safety, prompt injection and audit",P3.5/P3.12,WBS-SEC; Stage A,T-ADD002-18,Gate A and every ingestion/export path,EPIC 04 + SWP-03,Review / resolve,No evidence reviewed
+19225,ADD002-SPC-001,"Website, analysis, diagrams, 3D, code, knowledge, translation and automation specialist workflows",P3.2/P3.8–P3.11,WBS-SPECIALIST; Stages D/G/H,T-ADD002-19,Gate G/H,WBS-SPECIALIST,Matching ID,No evidence reviewed
