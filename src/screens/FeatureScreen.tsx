@@ -1211,15 +1211,24 @@ export function FeatureScreen({
 					description={definition.description}
 					onToast={onToast}
 					actions={
-						<button
-							type="button"
-							className="button-secondary"
-							onClick={() =>
-								onToast("Demo activity is in-memory and was not exported.")
-							}
-						>
-							Export preview
-						</button>
+						<>
+							<button
+								type="button"
+								className="button-secondary"
+								onClick={() => onNavigate("agents")}
+							>
+								Agents &amp; tasks <ArrowRight size={14} />
+							</button>
+							<button
+								type="button"
+								className="button-secondary"
+								onClick={() =>
+									onToast("Demo activity is in-memory and was not exported.")
+								}
+							>
+								Export preview
+							</button>
+						</>
 					}
 				/>
 				<Panel title="Recent activity">

@@ -62,8 +62,8 @@ export function HomeScreen({
 							: "What shall we work on?"}
 					</h1>
 					<p className="home-subtitle">
-						Your workspace is ready. Connected models and remote services are
-						offline.
+						This interface works locally. Models and external connections are
+						not configured in this preview.
 					</p>
 				</div>
 
@@ -122,7 +122,7 @@ export function HomeScreen({
 								type="button"
 								onClick={() => onNavigate("models")}
 							>
-								Local demo model <span className="chevron-down">⌄</span>
+								No model configured <span className="chevron-down">⌄</span>
 							</button>
 							<button
 								className="icon-button composer-icon"
@@ -139,7 +139,7 @@ export function HomeScreen({
 								className="send-button"
 								type="button"
 								onClick={submit}
-								aria-label="Send to Jael"
+								aria-label="Save local draft"
 								title="Save as a local demo draft"
 							>
 								<ArrowUp size={20} strokeWidth={2} />

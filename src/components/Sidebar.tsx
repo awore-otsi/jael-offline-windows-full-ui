@@ -1,71 +1,29 @@
 import {
 	Activity,
-	BookOpen,
-	Bot,
-	Brain,
-	Code2,
-	Compass,
-	FileText,
-	FlaskConical,
-	FolderKanban,
-	Home,
-	Image,
-	Layers,
+	ChevronDown,
+	FolderOpen,
 	Library,
 	type LucideIcon,
-	MessageCircle,
 	PanelLeft,
 	Plus,
 	Search,
 	Settings,
-	Workflow,
+	SquarePen,
 } from "lucide-react";
 import { useState } from "react";
-import type { AppScreen, Theme } from "../types";
+import type { AppScreen, LocalProject, Theme } from "../types";
 
 type NavigationItem = { id: AppScreen; label: string; icon: LucideIcon };
 
-const groups: { label: string; items: NavigationItem[] }[] = [
-	{
-		label: "Workspace",
-		items: [
-			{ id: "home", label: "Home", icon: Home },
-			{ id: "conversations", label: "Conversations", icon: MessageCircle },
-			{ id: "research", label: "Research", icon: FlaskConical },
-			{ id: "design", label: "Design Studio", icon: Image },
-			{ id: "app-studio", label: "App Studio", icon: Layers },
-			{ id: "development", label: "Development", icon: Code2 },
-		],
-	},
-	{
-		label: "Work",
-		items: [
-			{ id: "projects", label: "Projects", icon: FolderKanban },
-			{ id: "agents", label: "Agents & tasks", icon: Bot },
-			{ id: "context", label: "Context & handoffs", icon: Workflow },
-		],
-	},
-	{
-		label: "Library",
-		items: [
-			{ id: "knowledge", label: "Knowledge & files", icon: Library },
-			{ id: "models", label: "Models & providers", icon: Brain },
-			{ id: "multimodal", label: "Multimodal tools", icon: FileText },
-			{ id: "specialist", label: "Specialist workflows", icon: Compass },
-		],
-	},
-	{
-		label: "System",
-		items: [
-			{ id: "activity", label: "Activity", icon: Activity },
-			{ id: "blueprint", label: "Blueprint UI", icon: BookOpen },
-		],
-	},
+const navigationItems: NavigationItem[] = [
+	{ id: "knowledge", label: "Library", icon: Library },
+	{ id: "activity", label: "Activity", icon: Activity },
 ];
 
 type Props = {
 	active: AppScreen;
 	collapsed: boolean;
+	projects: LocalProject[];
 	theme: Theme;
 	onCollapse: () => void;
 	onNavigate: (screen: AppScreen) => void;
@@ -77,6 +35,7 @@ type Props = {
 export function Sidebar({
 	active,
 	collapsed,
+	projects,
 	theme,
 	onCollapse,
 	onNavigate,
@@ -84,14 +43,7 @@ export function Sidebar({
 	onSearch,
 	onCreateProject,
 }: Props) {
-	const [closedGroups, setClosedGroups] = useState<string[]>([]);
-	function toggleGroup(label: string) {
-		setClosedGroups((current) =>
-			current.includes(label)
-				? current.filter((item) => item !== label)
-				: [...current, label],
-		);
-	}
+	const [projectsOpen, setProjectsOpen] = useState(false);
 
 	return (
 		<aside
@@ -124,15 +76,15 @@ export function Sidebar({
 				</button>
 			</div>
 
-			<div className="sidebar-shortcuts">
+			<nav className="sidebar-shortcuts" aria-label="Primary">
 				<button
 					className="sidebar-action sidebar-action-primary"
 					type="button"
 					onClick={onNewSession}
-					title="New session"
+					title="New chat"
 				>
-					<Plus size={17} strokeWidth={1.8} />
-					<span>New session</span>
+					<SquarePen size={17} strokeWidth={1.8} />
+					<span>New chat</span>
 				</button>
 				<button
 					className="sidebar-action"
@@ -144,28 +96,37 @@ export function Sidebar({
 					<span>Search</span>
 					<kbd>Ctrl K</kbd>
 				</button>
-				<button
-					className={`sidebar-action${active === "knowledge" ? " is-active" : ""}`}
-					type="button"
-					onClick={() => onNavigate("knowledge")}
-					title="Library"
-				>
-					<Library size={17} strokeWidth={1.7} />
-					<span>Library</span>
-				</button>
-				<button
-					className={`sidebar-action${active === "activity" ? " is-active" : ""}`}
-					type="button"
-					onClick={() => onNavigate("activity")}
-					title="Activity"
-				>
-					<Activity size={17} strokeWidth={1.7} />
-					<span>Activity</span>
-				</button>
-			</div>
+				{navigationItems.map(({ id, label, icon: Icon }) => (
+					<button
+						className={`sidebar-action${active === id ? " is-active" : ""}`}
+						type="button"
+						key={id}
+						onClick={() => onNavigate(id)}
+						aria-current={active === id ? "page" : undefined}
+						title={label}
+					>
+						<Icon size={17} strokeWidth={1.7} />
+						<span>{label}</span>
+					</button>
+				))}
+			</nav>
 
 			<div className="sidebar-project-heading">
-				<span>Projects</span>
+				<button
+					className="sidebar-project-toggle"
+					type="button"
+					onClick={() => setProjectsOpen((open) => !open)}
+					aria-expanded={projectsOpen}
+					title="Recent projects"
+				>
+					<span>Recent projects</span>
+					<ChevronDown
+						size={14}
+						className={
+							projectsOpen ? "project-chevron is-open" : "project-chevron"
+						}
+					/>
+				</button>
 				<button
 					className="icon-button tiny"
 					type="button"
@@ -176,51 +137,28 @@ export function Sidebar({
 					<Plus size={16} />
 				</button>
 			</div>
-			{!collapsed && (
-				<button
-					className={`sidebar-project-link${active === "projects" ? " is-active" : ""}`}
-					type="button"
-					onClick={() => onNavigate("projects")}
-				>
-					<span className="project-dot" />
-					Coastal access <span className="demo-dot-label">Demo</span>
-				</button>
+			{projectsOpen && !collapsed && (
+				<div className="sidebar-project-list">
+					{projects.slice(0, 5).map((project) => (
+						<button
+							className={`sidebar-project-link${active === "projects" ? " is-active" : ""}`}
+							key={project.id}
+							type="button"
+							onClick={() => onNavigate("projects")}
+							title={project.name}
+						>
+							<FolderOpen size={15} strokeWidth={1.7} />
+							<span className="project-name">{project.name}</span>
+							<span className="demo-dot-label">Demo</span>
+						</button>
+					))}
+					{projects.length === 0 && (
+						<p className="sidebar-project-empty">No projects yet</p>
+					)}
+				</div>
 			)}
 
-			<nav className="sidebar-navigation">
-				{groups.map((group) => {
-					const isClosed = closedGroups.includes(group.label);
-					return (
-						<section className="nav-group" key={group.label}>
-							<button
-								className="nav-group-title"
-								type="button"
-								onClick={() => toggleGroup(group.label)}
-								aria-expanded={!isClosed}
-								title={group.label}
-							>
-								<span>{group.label}</span>
-								<span className="nav-group-line" />
-							</button>
-							{!isClosed &&
-								group.items.map(({ id, label, icon: Icon }) => (
-									<button
-										className={`nav-item${active === id ? " is-active" : ""}`}
-										type="button"
-										key={id}
-										onClick={() => onNavigate(id)}
-										aria-current={active === id ? "page" : undefined}
-										title={label}
-									>
-										<Icon size={17} strokeWidth={1.7} />
-										<span>{label}</span>
-									</button>
-								))}
-						</section>
-					);
-				})}
-			</nav>
-
+			<div className="sidebar-spacer" />
 			<div className="sidebar-footer">
 				<button
 					className={`sidebar-action${active === "settings" ? " is-active" : ""}`}

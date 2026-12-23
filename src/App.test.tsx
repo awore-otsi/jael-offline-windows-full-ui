@@ -77,9 +77,10 @@ test("completes onboarding with local profile and workflow preferences", () => {
 test("opens the source-traceable Blueprint UI from navigation", () => {
 	render(<App />);
 	fireEvent.click(screen.getByRole("button", { name: /Skip setup/ }));
-	fireEvent.click(screen.getByRole("button", { name: "Blueprint UI" }));
+	fireEvent.click(screen.getByRole("button", { name: "More options" }));
+	fireEvent.click(screen.getByRole("button", { name: /Blueprint UI/ }));
 	expect(
-		screen.getByRole("heading", { level: 1, name: "Blueprint UI" }),
+		screen.getByRole("heading", { level: 1, name: /Blueprint UI/ }),
 	).toBeTruthy();
 	expect(screen.getByRole("tab", { name: "Feature register" })).toBeTruthy();
 	fireEvent.click(screen.getByRole("tab", { name: "Feature register" }));
@@ -91,7 +92,8 @@ test("opens the source-traceable Blueprint UI from navigation", () => {
 	expect(
 		screen.getByRole("heading", { level: 1, name: "Multimodal tools" }),
 	).toBeTruthy();
-	fireEvent.click(screen.getByRole("button", { name: "Blueprint UI" }));
+	fireEvent.click(screen.getByRole("button", { name: "More options" }));
+	fireEvent.click(screen.getByRole("button", { name: /Blueprint UI/ }));
 	fireEvent.click(screen.getByRole("tab", { name: "Source decisions" }));
 	expect(screen.getByText("FINDING-A")).toBeTruthy();
 	fireEvent.click(screen.getByRole("tab", { name: "Operation catalog" }));
@@ -132,7 +134,7 @@ test("opens and navigates the command palette with the keyboard", () => {
 	fireEvent.keyDown(input, { key: "ArrowDown" });
 	fireEvent.keyDown(input, { key: "Enter" });
 	expect(
-		screen.getByRole("heading", { level: 1, name: "Blueprint UI" }),
+		screen.getByRole("heading", { level: 1, name: /Blueprint UI/ }),
 	).toBeTruthy();
 });
 
@@ -152,6 +154,16 @@ test("settings navigation opens the truthful provider state", () => {
 		screen.getByText(
 			/No local model, remote provider, or NIKA connection is configured/,
 		),
+	).toBeTruthy();
+});
+
+test("opens Agents & tasks from Activity", () => {
+	render(<App />);
+	fireEvent.click(screen.getByRole("button", { name: /Skip setup/ }));
+	fireEvent.click(screen.getByRole("button", { name: "Activity" }));
+	fireEvent.click(screen.getByRole("button", { name: /Agents & tasks/ }));
+	expect(
+		screen.getByRole("heading", { level: 1, name: "Agents & tasks" }),
 	).toBeTruthy();
 });
 

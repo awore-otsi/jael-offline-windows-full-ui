@@ -241,12 +241,15 @@ export function App() {
 			<Sidebar
 				active={screen}
 				collapsed={collapsed}
+				projects={projects}
 				theme={theme}
 				onCollapse={() => setCollapsed((value) => !value)}
 				onNavigate={setScreen}
 				onNewSession={() => {
 					setScreen("conversations");
-					showToast("New local conversation draft. No model is connected.");
+					showToast(
+						"Conversation workspace opened. No model is connected in this preview.",
+					);
 				}}
 				onSearch={() => setPaletteOpen(true)}
 				onCreateProject={() => setModal("project")}

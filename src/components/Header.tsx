@@ -71,12 +71,12 @@ export function Header({ screen, onSearch, onNavigate, onToast }: Props) {
 					className="connection-status"
 					onClick={() =>
 						onToast(
-							"Jael is running as an offline UI demo. No service health checks are active.",
+							"This UI preview runs no service health checks; no model or gateway is connected.",
 						)
 					}
 				>
 					<span className="status-dot-muted" />
-					Offline
+					UI preview
 				</button>
 				<button
 					type="button"
