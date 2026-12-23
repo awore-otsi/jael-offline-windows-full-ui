@@ -43,8 +43,23 @@ test("shows the supplied first-run welcome flow and can skip it", () => {
 		screen.getByRole("heading", { name: "What shall we work on?" }),
 	).toBeTruthy();
 	expect(
-		screen.getByText(/No model request, upload, or external task runs/),
+		screen.getByRole("navigation", { name: "Start a workflow" }),
 	).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Workspaces" })).toBeTruthy();
+});
+
+test("opens a fresh chat from the New session action", () => {
+	render(<App />);
+	fireEvent.click(screen.getByRole("button", { name: /Skip setup/ }));
+	fireEvent.click(screen.getByRole("button", { name: "New session" }));
+
+	expect(
+		screen.getByRole("heading", { name: "What shall we work on?" }),
+	).toBeTruthy();
+	expect(screen.getByRole("textbox", { name: "Message Jael" })).toBeTruthy();
+	expect(
+		screen.queryByRole("heading", { name: "Intelligence workspace" }),
+	).toBeNull();
 });
 
 test("completes onboarding with local profile and workflow preferences", () => {
@@ -78,7 +93,7 @@ test("opens the source-traceable Blueprint UI from navigation", () => {
 	render(<App />);
 	fireEvent.click(screen.getByRole("button", { name: /Skip setup/ }));
 	fireEvent.click(screen.getByRole("button", { name: "More options" }));
-	fireEvent.click(screen.getByRole("button", { name: /Blueprint UI/ }));
+	fireEvent.click(screen.getByRole("button", { name: /All capabilities/ }));
 	expect(
 		screen.getByRole("heading", { level: 1, name: /Blueprint UI/ }),
 	).toBeTruthy();
@@ -93,7 +108,7 @@ test("opens the source-traceable Blueprint UI from navigation", () => {
 		screen.getByRole("heading", { level: 1, name: "Multimodal tools" }),
 	).toBeTruthy();
 	fireEvent.click(screen.getByRole("button", { name: "More options" }));
-	fireEvent.click(screen.getByRole("button", { name: /Blueprint UI/ }));
+	fireEvent.click(screen.getByRole("button", { name: /All capabilities/ }));
 	fireEvent.click(screen.getByRole("tab", { name: "Source decisions" }));
 	expect(screen.getByText("FINDING-A")).toBeTruthy();
 	fireEvent.click(screen.getByRole("tab", { name: "Operation catalog" }));
@@ -142,6 +157,12 @@ test("settings navigation opens the truthful provider state", () => {
 	render(<App />);
 	fireEvent.click(screen.getByRole("button", { name: /Skip setup/ }));
 	fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+	const settingsMenu = screen.getByRole("dialog", { name: "Settings" });
+	fireEvent.click(
+		within(settingsMenu).getByRole("button", {
+			name: /Application preferences/,
+		}),
+	);
 	const settingsNavigation = screen.getByRole("navigation", {
 		name: "Settings sections",
 	});
@@ -161,16 +182,104 @@ test("opens Agents & tasks from Activity", () => {
 	render(<App />);
 	fireEvent.click(screen.getByRole("button", { name: /Skip setup/ }));
 	fireEvent.click(screen.getByRole("button", { name: "Activity" }));
-	fireEvent.click(screen.getByRole("button", { name: /Agents & tasks/ }));
+	const activityMenu = screen.getByRole("dialog", { name: "Activity" });
+	fireEvent.click(
+		within(activityMenu).getByRole("button", { name: /Agents & tasks/ }),
+	);
 	expect(
 		screen.getByRole("heading", { level: 1, name: "Agents & tasks" }),
 	).toBeTruthy();
 });
 
-test("switches to light mode and keeps the publisher identity", () => {
+test("opens Library, searches the workspace catalog, and opens the profile menu", () => {
+	render(<App />);
+	fireEvent.click(screen.getByRole("button", { name: /Skip setup/ }));
+	fireEvent.click(screen.getByRole("button", { name: "Library" }));
+	const libraryMenu = screen.getByRole("dialog", { name: "Library" });
+	fireEvent.click(
+		within(libraryMenu).getByRole("button", { name: /Knowledge & files/ }),
+	);
+	expect(
+		screen.getByRole("heading", { level: 1, name: "Knowledge & files" }),
+	).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Workspaces" }));
+	const workspaceMenu = screen.getByRole("dialog", { name: "Workspaces" });
+	fireEvent.change(within(workspaceMenu).getByLabelText("Find a workspace"), {
+		target: { value: "Development" },
+	});
+	fireEvent.click(
+		within(workspaceMenu).getByRole("button", { name: "Development" }),
+	);
+	expect(
+		screen.getByRole("heading", { level: 1, name: "Development" }),
+	).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: /Local profile/ }));
+	expect(screen.getByRole("dialog", { name: "Local profile" })).toBeTruthy();
+});
+
+test("opens the source notification panel and clear action", () => {
+	render(<App />);
+	fireEvent.click(screen.getByRole("button", { name: /Skip setup/ }));
+	fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+	const notifications = screen.getByRole("dialog", { name: "Notifications" });
+	expect(
+		within(notifications).getByText("You are all caught up."),
+	).toBeTruthy();
+	fireEvent.click(
+		within(notifications).getByRole("button", { name: "Clear notifications" }),
+	);
+	expect(screen.getByRole("status").textContent).toContain(
+		"There are no notifications to clear.",
+	);
+});
+
+test("matches the workspace switcher and workspace menu routes", () => {
+	render(<App />);
+	fireEvent.click(screen.getByRole("button", { name: /Skip setup/ }));
+	fireEvent.click(screen.getByRole("button", { name: "Personal workspace" }));
+	const switcher = screen.getByRole("dialog", { name: "Switch workspace" });
+	expect(
+		within(switcher).getByRole("button", {
+			name: /Personal workspace Current/,
+		}),
+	).toBeTruthy();
+	fireEvent.click(
+		within(switcher).getByRole("button", { name: "All projects" }),
+	);
+	expect(
+		screen.getByRole("heading", { level: 1, name: "Projects" }),
+	).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "More options" }));
+	const workspaceMenu = screen.getByRole("dialog", { name: "Workspace menu" });
+	fireEvent.click(
+		within(workspaceMenu).getByRole("button", { name: /All capabilities/ }),
+	);
+	expect(
+		screen.getByRole("heading", { level: 1, name: /Blueprint UI/ }),
+	).toBeTruthy();
+});
+
+test("opens workflow drafts from the home More menu", () => {
+	render(<App />);
+	fireEvent.click(screen.getByRole("button", { name: /Skip setup/ }));
+	fireEvent.click(screen.getByRole("button", { name: "More" }));
+	const moreActions = screen.getByRole("dialog", { name: "More actions" });
+	fireEvent.click(
+		within(moreActions).getByRole("button", { name: /Write a document/ }),
+	);
+	expect(
+		screen.getByRole("heading", { level: 1, name: "Knowledge & files" }),
+	).toBeTruthy();
+});
+
+test("opens appearance preferences and keeps the publisher identity", () => {
 	render(<App />);
 	fireEvent.click(screen.getByRole("button", { name: /Skip setup/ }));
 	fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+	const settingsMenu = screen.getByRole("dialog", { name: "Settings" });
+	fireEvent.click(
+		within(settingsMenu).getByRole("button", { name: /Appearance/ }),
+	);
 	fireEvent.click(screen.getByRole("button", { name: /Light/ }));
 	expect(document.documentElement.dataset.theme).toBe("light");
 	expect(screen.getByText("Jael - Created by OTSI Ltd.")).toBeTruthy();

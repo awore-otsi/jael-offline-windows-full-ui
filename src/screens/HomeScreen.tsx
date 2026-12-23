@@ -1,20 +1,37 @@
 import {
+	AppWindow,
 	ArrowUp,
+	ChevronDown,
+	FileText,
+	Image,
+	type LucideIcon,
 	Mic,
 	Paperclip,
+	Search,
 	SlidersHorizontal,
-	Sparkles,
+	Video,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AppScreen } from "../types";
 
-const quickActions: { label: string; screen: AppScreen }[] = [
-	{ label: "Build an app", screen: "app-studio" },
-	{ label: "Research", screen: "research" },
-	{ label: "Create an image", screen: "multimodal" },
-	{ label: "Create a video", screen: "multimodal" },
-	{ label: "Analyse a file", screen: "knowledge" },
-	{ label: "More", screen: "specialist" },
+const quickActions: { label: string; screen: AppScreen; icon: LucideIcon }[] = [
+	{ label: "Build an app", screen: "app-studio", icon: AppWindow },
+	{ label: "Research", screen: "research", icon: Search },
+	{ label: "Create an image", screen: "multimodal", icon: Image },
+	{ label: "Create a video", screen: "multimodal", icon: Video },
+	{ label: "Analyse a file", screen: "knowledge", icon: FileText },
+	{ label: "More", screen: "specialist", icon: ChevronDown },
+];
+
+const moreActions: { label: string; screen: AppScreen }[] = [
+	{ label: "Design a UI", screen: "design" },
+	{ label: "Create a presentation", screen: "specialist" },
+	{ label: "Write a document", screen: "knowledge" },
+	{ label: "Generate audio", screen: "multimodal" },
+	{ label: "Create a diagram", screen: "specialist" },
+	{ label: "Build a website", screen: "development" },
+	{ label: "Work on existing code", screen: "development" },
+	{ label: "Automate a task", screen: "agents" },
 ];
 
 type Props = {
@@ -36,6 +53,28 @@ export function HomeScreen({
 }: Props) {
 	const [message, setMessage] = useState("");
 	const [mode, setMode] = useState("Auto");
+	const [moreOpen, setMoreOpen] = useState(false);
+
+	useEffect(() => {
+		if (!moreOpen) return;
+		function closeOnEscape(event: KeyboardEvent) {
+			if (event.key === "Escape") setMoreOpen(false);
+		}
+		function closeOnOutsidePointer(event: PointerEvent) {
+			if (
+				event.target instanceof Element &&
+				!event.target.closest("[data-more-actions], .quick-actions-more")
+			) {
+				setMoreOpen(false);
+			}
+		}
+		window.addEventListener("keydown", closeOnEscape);
+		window.addEventListener("pointerdown", closeOnOutsidePointer);
+		return () => {
+			window.removeEventListener("keydown", closeOnEscape);
+			window.removeEventListener("pointerdown", closeOnOutsidePointer);
+		};
+	}, [moreOpen]);
 
 	function submit() {
 		const value = message.trim();
@@ -53,18 +92,11 @@ export function HomeScreen({
 		<section className="home-screen" aria-labelledby="home-heading">
 			<div className="home-center">
 				<div className="home-intro">
-					<p className="eyebrow">
-						LOCAL WORKSPACE <span className="eyebrow-divider">/</span> DEMO MODE
-					</p>
 					<h1 id="home-heading">
 						{profileName
 							? `What shall we work on, ${profileName}?`
 							: "What shall we work on?"}
 					</h1>
-					<p className="home-subtitle">
-						This interface works locally. Models and external connections are
-						not configured in this preview.
-					</p>
 				</div>
 
 				<article className="composer" aria-label="Message composer">
@@ -122,7 +154,7 @@ export function HomeScreen({
 								type="button"
 								onClick={() => onNavigate("models")}
 							>
-								No model configured <span className="chevron-down">⌄</span>
+								Auto model <span className="chevron-down">⌄</span>
 							</button>
 							<button
 								className="icon-button composer-icon"
@@ -130,8 +162,8 @@ export function HomeScreen({
 								onClick={() =>
 									onToast("Voice input is unavailable in this offline demo.")
 								}
-								aria-label="Voice input unavailable"
-								title="Voice input unavailable"
+								aria-label="Voice input"
+								title="Voice input"
 							>
 								<Mic size={18} strokeWidth={1.8} />
 							</button>
@@ -149,25 +181,88 @@ export function HomeScreen({
 				</article>
 
 				<nav className="quick-actions" aria-label="Start a workflow">
-					{quickActions.map(({ label, screen }) => (
-						<button
-							type="button"
-							key={label}
-							onClick={() => onNavigate(screen)}
-						>
-							{label}
-							{label === "More" && <span className="chevron-down">⌄</span>}
-						</button>
-					))}
+					{quickActions.map(({ label, screen, icon: Icon }) =>
+						label === "More" ? (
+							<button
+								className="quick-actions-more"
+								type="button"
+								key={label}
+								aria-haspopup="dialog"
+								aria-expanded={moreOpen}
+								onClick={() => setMoreOpen((open) => !open)}
+							>
+								More
+								<Icon size={15} strokeWidth={1.7} aria-hidden="true" />
+							</button>
+						) : (
+							<button
+								type="button"
+								key={label}
+								onClick={() => onNavigate(screen)}
+							>
+								<Icon size={15} strokeWidth={1.7} aria-hidden="true" />
+								{label}
+							</button>
+						),
+					)}
 				</nav>
-
-				<div className="home-notice">
-					<Sparkles size={15} strokeWidth={1.7} />
-					<span>
-						Demo actions stay on this device. No model request, upload, or
-						external task runs.
-					</span>
-				</div>
+				{moreOpen && (
+					<section
+						className="quick-actions-menu"
+						data-more-actions
+						role="dialog"
+						aria-label="More actions"
+					>
+						<header className="header-popover-heading">
+							<h2>More actions</h2>
+							<button
+								type="button"
+								aria-label="Close menu"
+								onClick={() => setMoreOpen(false)}
+							>
+								×
+							</button>
+						</header>
+						<div className="quick-actions-menu-list">
+							{moreActions.map((item) => (
+								<button
+									key={item.label}
+									type="button"
+									onClick={() => {
+										setMoreOpen(false);
+										onNavigate(item.screen);
+									}}
+								>
+									<span>
+										{item.label}
+										<small>Draft</small>
+									</span>
+									<span aria-hidden="true">›</span>
+								</button>
+							))}
+						</div>
+						<footer className="quick-actions-menu-footer">
+							<button
+								type="button"
+								onClick={() => {
+									setMoreOpen(false);
+									onNavigate("blueprint");
+								}}
+							>
+								All capabilities
+							</button>
+							<button
+								type="button"
+								onClick={() => {
+									setMoreOpen(false);
+									onNavigate("settings");
+								}}
+							>
+								Customise shortcuts
+							</button>
+						</footer>
+					</section>
+				)}
 			</div>
 		</section>
 	);

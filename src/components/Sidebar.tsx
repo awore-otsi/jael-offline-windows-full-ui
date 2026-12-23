@@ -2,6 +2,7 @@ import {
 	Activity,
 	ChevronDown,
 	FolderOpen,
+	LayoutGrid,
 	Library,
 	type LucideIcon,
 	PanelLeft,
@@ -11,7 +12,7 @@ import {
 	SquarePen,
 } from "lucide-react";
 import { useState } from "react";
-import type { AppScreen, LocalProject, Theme } from "../types";
+import type { AppScreen, LocalProject, SidebarPanel, Theme } from "../types";
 
 type NavigationItem = { id: AppScreen; label: string; icon: LucideIcon };
 
@@ -24,9 +25,12 @@ type Props = {
 	active: AppScreen;
 	collapsed: boolean;
 	projects: LocalProject[];
+	profileName: string;
+	openPanel: SidebarPanel | null;
 	theme: Theme;
 	onCollapse: () => void;
 	onNavigate: (screen: AppScreen) => void;
+	onOpenPanel: (panel: SidebarPanel) => void;
 	onNewSession: () => void;
 	onSearch: () => void;
 	onCreateProject: () => void;
@@ -36,9 +40,12 @@ export function Sidebar({
 	active,
 	collapsed,
 	projects,
+	profileName,
+	openPanel,
 	theme,
 	onCollapse,
 	onNavigate,
+	onOpenPanel,
 	onNewSession,
 	onSearch,
 	onCreateProject,
@@ -81,10 +88,10 @@ export function Sidebar({
 					className="sidebar-action sidebar-action-primary"
 					type="button"
 					onClick={onNewSession}
-					title="New chat"
+					title="New session"
 				>
 					<SquarePen size={17} strokeWidth={1.8} />
-					<span>New chat</span>
+					<span>New session</span>
 				</button>
 				<button
 					className="sidebar-action"
@@ -101,14 +108,29 @@ export function Sidebar({
 						className={`sidebar-action${active === id ? " is-active" : ""}`}
 						type="button"
 						key={id}
-						onClick={() => onNavigate(id)}
-						aria-current={active === id ? "page" : undefined}
+						onClick={() =>
+							onOpenPanel(id === "knowledge" ? "library" : "activity")
+						}
+						aria-expanded={
+							openPanel === (id === "knowledge" ? "library" : "activity")
+						}
 						title={label}
 					>
 						<Icon size={17} strokeWidth={1.7} />
 						<span>{label}</span>
 					</button>
 				))}
+				<button
+					className={`sidebar-action${openPanel === "workspaces" ? " is-active" : ""}`}
+					type="button"
+					aria-expanded={openPanel === "workspaces"}
+					title="Workspaces"
+					onClick={() => onOpenPanel("workspaces")}
+				>
+					<LayoutGrid size={17} strokeWidth={1.7} />
+					<span>Workspaces</span>
+					<ChevronDown size={14} className="sidebar-action-chevron" />
+				</button>
 			</nav>
 
 			<div className="sidebar-project-heading">
@@ -117,15 +139,9 @@ export function Sidebar({
 					type="button"
 					onClick={() => setProjectsOpen((open) => !open)}
 					aria-expanded={projectsOpen}
-					title="Recent projects"
+					title="Projects"
 				>
-					<span>Recent projects</span>
-					<ChevronDown
-						size={14}
-						className={
-							projectsOpen ? "project-chevron is-open" : "project-chevron"
-						}
-					/>
+					<span>Projects</span>
 				</button>
 				<button
 					className="icon-button tiny"
@@ -161,22 +177,24 @@ export function Sidebar({
 			<div className="sidebar-spacer" />
 			<div className="sidebar-footer">
 				<button
-					className={`sidebar-action${active === "settings" ? " is-active" : ""}`}
+					className={`sidebar-action${openPanel === "settings" ? " is-active" : ""}`}
 					type="button"
-					onClick={() => onNavigate("settings")}
+					onClick={() => onOpenPanel("settings")}
+					aria-expanded={openPanel === "settings"}
 					title="Settings"
 				>
 					<Settings size={17} strokeWidth={1.7} />
 					<span>Settings</span>
 				</button>
 				<button
-					className="profile-button"
+					className={`profile-button${openPanel === "profile" ? " is-active" : ""}`}
 					type="button"
-					onClick={() => onNavigate("settings")}
-					title="Local profile"
+					onClick={() => onOpenPanel("profile")}
+					aria-expanded={openPanel === "profile"}
+					title={profileName || "Local profile"}
 				>
-					<span className="profile-avatar">J</span>
-					<span>Local profile</span>
+					<span className="profile-avatar">{profileName.charAt(0) || "J"}</span>
+					<span>{profileName || "Local profile"}</span>
 					<span className="profile-chevron">⌄</span>
 				</button>
 			</div>
