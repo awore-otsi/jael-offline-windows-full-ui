@@ -1,7 +1,7 @@
 use chrono::{SecondsFormat, Utc};
-use serde::Serialize;
 #[cfg(any(test, feature = "smoke"))]
 use serde::Deserialize;
+use serde::Serialize;
 use serde_json::{json, Value};
 use uuid::Uuid;
 

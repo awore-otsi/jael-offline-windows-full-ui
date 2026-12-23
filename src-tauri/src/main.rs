@@ -75,10 +75,14 @@ fn main() {
         .setup(|app| {
             #[cfg(feature = "smoke")]
             let launches = {
-                let dir = app.path().app_local_data_dir()?.join(
-                    foundation::profile(include_str!("../../config/sprint0.json"))
-                        .ok_or("Invalid configuration")?,
-                ).join("smoke");
+                let dir = app
+                    .path()
+                    .app_local_data_dir()?
+                    .join(
+                        foundation::profile(include_str!("../../config/sprint0.json"))
+                            .ok_or("Invalid configuration")?,
+                    )
+                    .join("smoke");
                 std::fs::create_dir_all(&dir)
                     .ok()
                     .and_then(|_| Connection::open(dir.join("proof.db")).ok())
